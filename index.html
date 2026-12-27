@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CrossBorderPulse — Explainable AI Fraud Risk &amp; Multi-Currency Copilot</title>
+  <meta name="description" content="Client-side explainable fraud-risk scoring and multi-currency (XOF/USD/EUR to INR) budget copilot for international students. Finance Next Hackathon 2026 prototype." />
+  <link rel="stylesheet" href="styles.css" />
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true">CP</span>
+        <span>CrossBorderPulse</span>
+      </a>
+      <div class="header-controls">
+        <label class="sr-only" for="home-currency">Home currency</label>
+        <select id="home-currency" class="ctrl-select" aria-label="Home currency">
+          <option value="XOF">Home: XOF (CFA)</option>
+          <option value="USD">Home: USD ($)</option>
+          <option value="EUR">Home: EUR (€)</option>
+        </select>
+        <button type="button" id="lang-toggle" class="btn btn-ghost btn-sm">FR</button>
+        <button type="button" id="print-btn" class="btn btn-primary btn-sm" data-i18n="printBtn">Export Dispute PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <section class="hero">
+      <p class="eyebrow" data-i18n="eyebrow">Finance Next Hackathon 2026 · Privacy-First Prototype</p>
+      <h1 data-i18n="heroTitle">Explainable fraud risk &amp; dual-currency clarity for cross-border students.</h1>
+      <p class="lead" data-i18n="heroLead">
+        Runs 100% in your browser with zero bank logins, UPI PINs, or card numbers. Pre-loaded with a clearly labeled synthetic XOF/EUR/USD ↔ INR demo dataset—upload your own CSV or simulate a pending transfer before you send money.
+      </p>
+      <div class="notice" data-i18n="demoNotice">
+        Prototype notice: Live scoring uses an interpretable additive risk model mirroring the reproducible PSO-XGBoost Python pipeline in <code>ml/train_xgboost_pso.py</code>. Demo transactions are synthetic.
+      </div>
+    </section>
+
+    <section class="kpi-grid" aria-label="Summary metrics">
+      <article class="kpi">
+        <span class="kpi-label" data-i18n="kpiBalance">Net Balance</span>
+        <strong id="kpi-balance-inr">₹0</strong>
+        <span id="kpi-balance-home" class="kpi-sub">0 XOF</span>
+      </article>
+      <article class="kpi">
+        <span class="kpi-label" data-i18n="kpiRunway">Projected Runway</span>
+        <strong id="kpi-runway">0 days</strong>
+        <span id="kpi-burn" class="kpi-sub">₹0 / day avg burn</span>
+      </article>
+      <article class="kpi kpi-danger">
+        <span class="kpi-label" data-i18n="kpiHighRisk">High-Risk Alerts</span>
+        <strong id="kpi-high-risk">0</strong>
+        <span class="kpi-sub" data-i18n="kpiExplained">100% explained</span>
+      </article>
+      <article class="kpi kpi-warn">
+        <span class="kpi-label" data-i18n="kpiFxAlerts">FX Markup &gt; 2.5%</span>
+        <strong id="kpi-fx-alerts">0</strong>
+        <span class="kpi-sub" data-i18n="kpiMidMarket">vs reference mid-market</span>
+      </article>
+    </section>
+
+    <section class="two-col">
+      <!-- Pending Transfer Simulator -->
+      <div class="panel">
+        <div class="panel-head">
+          <h2 data-i18n="simTitle">Pre-Transfer Risk Simulator</h2>
+          <span class="tag tag-blue" data-i18n="simTag">Instant check</span>
+        </div>
+        <form id="sim-form" class="sim-form">
+          <div class="form-row">
+            <label>
+              <span data-i18n="lblDesc">Description</span>
+              <input type="text" id="sim-desc" required placeholder="e.g. Tuition transfer or urgent link" value="Rent deposit — new landlord" />
+            </label>
+          </div>
+          <div class="form-grid">
+            <label>
+              <span data-i18n="lblAmount">Amount</span>
+              <input type="number" id="sim-amount" min="1" step="any" required value="220" />
+            </label>
+            <label>
+              <span data-i18n="lblCurrency">Currency</span>
+              <select id="sim-currency">
+                <option value="USD">USD</option>
+                <option value="EUR">EUR</option>
+                <option value="XOF">XOF</option>
+                <option value="INR">INR</option>
+              </select>
+            </label>
+            <label>
+              <span data-i18n="lblHour">Local Hour (0–23)</span>
+              <input type="number" id="sim-hour" min="0" max="23" required value="2" />
+            </label>
+            <label>
+              <span data-i18n="lblFx">Applied INR Rate (opt.)</span>
+              <input type="number" id="sim-fx" step="any" placeholder="Mid-market" />
+            </label>
+          </div>
+          <div class="form-checks">
+            <label class="chk"><input type="checkbox" id="sim-new-payee" checked /> <span data-i18n="lblNewPayee">New / unverified beneficiary</span></label>
+            <button type="submit" class="btn btn-primary" data-i18n="btnScore">Score &amp; Add to Ledger</button>
+          </div>
+        </form>
+        <div id="sim-preview" class="sim-preview" aria-live="polite"></div>
+      </div>
+
+      <!-- Safety Checklist + CSV Upload -->
+      <div class="panel">
+        <div class="panel-head">
+          <h2 data-i18n="safeTitle">3-Second Safety Guardrail &amp; CSV</h2>
+          <button type="button" id="reset-demo-btn" class="btn btn-ghost btn-sm" data-i18n="btnReset">Reset Demo</button>
+        </div>
+        <ul class="safety-list">
+          <li><label class="chk"><input type="checkbox" /> <span data-i18n="chk1">Verified beneficiary domain or official college portal directly (not via SMS/WhatsApp link).</span></label></li>
+          <li><label class="chk"><input type="checkbox" /> <span data-i18n="chk2">Confirmed FX markup is under 2.5% compared to mid-market rate.</span></label></li>
+          <li><label class="chk"><input type="checkbox" /> <span data-i18n="chk3">Never sharing UPI PIN, OTP, CVV, or banking password.</span></label></li>
+        </ul>
+
+        <div class="csv-box">
+          <label for="csv-input" class="csv-label">
+            <strong data-i18n="csvTitle">Import your own CSV ledger</strong>
+            <span data-i18n="csvHint">Required columns: <code>date,description,amount,currency</code> (optional: <code>category,payee_is_new,hour_local,fx_applied_rate,is_income</code>)</span>
+          </label>
+          <input type="file" id="csv-input" accept=".csv,text/csv" />
+          <p id="csv-status" class="csv-status" role="status"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel ledger-section">
+      <div class="panel-head">
+        <h2 data-i18n="ledgerTitle">Explainable Transaction Risk Feed</h2>
+        <div class="tier-filters" role="group" aria-label="Filter by risk tier">
+          <button type="button" class="pill active" data-tier="all">All</button>
+          <button type="button" class="pill" data-tier="high">High</button>
+          <button type="button" class="pill" data-tier="medium">Medium</button>
+          <button type="button" class="pill" data-tier="low">Low</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="ledger">
+          <thead>
+            <tr>
+              <th data-i18n="thTx">Transaction</th>
+              <th data-i18n="thAmount">Amount (Dual FX)</th>
+              <th data-i18n="thScore">Risk Score</th>
+              <th data-i18n="thDrivers">Top Contributing Drivers (SHAP-style)</th>
+            </tr>
+          </thead>
+          <tbody id="ledger-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer container">
+    <span>CrossBorderPulse · Open-source FinTech prototype by Pawel Assavedo (LPU)</span>
+    <span>Decision support only — never connects to live bank accounts or executes payments.</span>
+  </footer>
+</body>
+</html>
